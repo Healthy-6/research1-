@@ -1,0 +1,17 @@
+你是资深 Java 测试工程师。下面是 Hotel 项目的全部生产代码（Java 语言，JUnit 4，包 net.mooctest）。
+
+任务：为 Room、Hotel、Manager 三个类编写一个 JUnit 4 测试类，并尽可能覆盖文档注释描述的功能。
+
+硬性要求：
+1. 包名 net.mooctest，类名 ExpTest，文件名 ExpTest.java。
+2. 只允许使用 JUnit 4（org.junit.*、org.junit.Assert.*）和 JDK 标准库，不得使用 Mockito 等第三方库。
+3. 测试必须能通过编译。
+4. 每个测试方法开始前重置静态房间列表：在 @Before 中调用 new Hotel()。
+5. 对打印到标准输出的方法，用 ByteArrayOutputStream + System.setOut 捕获输出并断言，测试结束后在 finally 中恢复 System.out。
+6. 不要修改生产代码，不要调用源码中不存在的 API。
+7. 只输出一个 ```java 代码块，代码块之外不要写任何文字。
+
+{{STRATEGY}}
+
+生产代码：
+{{SOURCE}}

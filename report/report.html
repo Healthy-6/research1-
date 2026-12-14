@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>提示策略对 LLM 生成单元测试质量的影响</title>
+<style>
+  @page { size: A4; margin: 11mm 13mm 10mm 13mm; }
+  * { box-sizing: border-box; }
+  body { font-family: "Times New Roman", "SimSun", serif; font-size: 8.7pt; line-height: 1.36;
+         color: #111; margin: 0; }
+  h1 { font-family: "SimHei", sans-serif; font-size: 14pt; margin: 0 0 1mm 0; text-align: center; letter-spacing: .5px; }
+  .sub { text-align: center; font-size: 8.6pt; color: #444; margin-bottom: 1.5mm; }
+  h2 { font-family: "SimHei", sans-serif; font-size: 9.8pt; margin: 2.4mm 0 1mm 0;
+       border-left: 3px solid #1f4e79; padding-left: 2mm; color: #1f4e79; }
+  p { margin: 0 0 1.3mm 0; text-align: justify; text-indent: 2em; }
+  p.noindent { text-indent: 0; }
+  ul { margin: 0 0 1.3mm 0; padding-left: 5mm; }
+  li { margin: 0 0 .6mm 0; text-align: justify; }
+  .rq { background: #f4f7fb; border: 1px solid #cfdcea; padding: 2mm 2.5mm; margin: 1mm 0 1.5mm 0; }
+  .rq p { text-indent: 0; margin: 0; }
+  table { width: 100%; border-collapse: collapse; font-size: 7.9pt; margin: 1mm 0 1mm 0; }
+  caption { caption-side: top; font-family: "SimHei", sans-serif; font-size: 8.4pt; margin-bottom: .8mm; }
+  th, td { border: .5pt solid #888; padding: .9mm .6mm; text-align: center; }
+  th { background: #e8eef5; font-family: "SimHei", sans-serif; font-weight: normal; }
+  td.k { text-align: left; font-family: "SimHei", sans-serif; }
+  .fig { text-align: center; margin: 1mm 0 1mm 0; }
+  .fig img { width: 50%; }
+  .cap { font-family: "SimHei", sans-serif; font-size: 8.2pt; text-align: center; margin-top: .3mm; }
+  .small { font-size: 8.4pt; }
+  .note { font-size: 7.8pt; color: #333; text-indent: 0; }
+  .twocol { column-count: 2; column-gap: 6mm; }
+  code { font-family: Consolas, monospace; font-size: 8pt; }
+  a { color: #14507f; text-decoration: none; }
+  .kv { text-indent: 0; margin: 0 0 .5mm 0; }
+</style>
+</head>
+<body>
+
+<h1>提示策略对大语言模型生成单元测试质量的影响：以 Hotel 程序为例</h1>
+<div class="sub">实验 1 · Research Hackathon 报告　|　单元测试生成 · 受控实验　|　2026-12-14</div>
+
+<h2>1　研究问题与动机</h2>
+<div class="rq">
+<p><b>RQ：</b>在模型、温度、源码输入与输出格式完全固定的条件下，四种提示策略（零样本、Few-shot 示例、边界值清单、覆盖率目标）如何影响 LLM 生成的 JUnit 测试在<b>功能点覆盖率、JaCoCo 行/分支覆盖率、PIT 变异得分、编译与测试通过率、token 消耗</b>五个维度上的表现？</p>
+</div>
+<p>用 LLM 生成单元测试已是常见工程实践，但"提示里写什么"对测试质量的影响缺少受控证据。已有报告多只看行覆盖率，而覆盖率在小程序上极易饱和，无法区分"能跑"与"测得准"。本研究把提示策略作为唯一自变量，用功能点覆盖与变异得分补足覆盖率指标的盲区，并记录 token 成本，回答"哪种提示在固定预算下更值得用"。</p>
+
+<h2>2　实验设计</h2>
+<p class="kv"><b>对象与被测代码。</b>Hotel 为 Java 8 风格的酒店房间管理程序，共 8 个类（<code>Hotel</code>、<code>Room</code>、<code>Manager</code>、<code>RoomState</code>、<code>RoomType</code>、<code>FreeTimeState</code>、<code>BookedState</code>、<code>CheckInState</code>），214 行可执行代码、84 个分支、PIT 默认变异算子生成 140 个变异体。被测源码全程未修改，原始自带示例测试不参与度量。</p>
+<p class="kv"><b>模型与调用方式。</b>DeepSeek V4.1 Flash（Messages 兼容接口）；<code>temperature=0.3</code>，<code>max_tokens=32000</code>。每次生成仅一次 API 请求，不使用 Agent、不重试改写、不人工修补，保证数据来自 API 原始输出。4 种策略 × 3 次重复 = 12 次运行，零样本为基线。</p>
+<p class="kv"><b>提示控制。</b>共享模板固定任务描述、包名 <code>net.mooctest</code>、类名 <code>ExpTest</code>、JUnit 4、<code>@Before</code> 中 <code>new Hotel()</code> 重置静态状态、stdout 捕获方式、禁止引用不存在的 API、仅输出一个 Java 代码块。策略段是唯一差异：零样本直接要求据注释设计测试；Few-shot 给出一个与 Hotel 无关的 <code>Calculator</code> 示例；边界值清单逐条列出房号 100/101/999/1000/"00"、容量 0/1/4/5/10、价格 0/负数/1–3 位小数、天数 0/1/3/4/7/8 与 12 种状态转移；覆盖率目标要求 JaCoCo 行 ≥90%、分支 ≥80%。</p>
+<p class="kv"><b>功能点口径。</b>从源码文档注释提取并人工核对出 15 个功能点（FP01–FP15，见 <code>functional_points.md</code>），二分判定，不设部分覆盖：某功能点被覆盖 ⇔ 存在<b>通过</b>的测试方法执行该路径并断言其全部分支（异常路径断言类型与消息，打印路径捕获 stdout 后断言）。失败测试不计入功能点覆盖，其错误另计入通过率，避免同一缺陷被重复奖励。</p>
+<p class="kv"><b>度量流程。</b>每个套件独立复制到 <code>project/src/test/java/net/mooctest/ExpTest.java</code>，运行 <code>mvn clean test</code> 得到 surefire 计数与 JaCoCo 报告；PIT 要求绿色套件，若存在失败方法，仅在该次 PIT 运行前为失败方法加 <code>@org.junit.Ignore</code>（记录 <code>pit_filtered</code>），行/分支覆盖率仍取未过滤运行的结果。工具链：JDK 17.0.21、Maven 3.9.9、JUnit 4.13.2、JaCoCo 0.8.12、PIT 1.17.1。token 总量 = 输入（含缓存读写）+ 输出（含推理 token）。</p>
+
+<h2>3　结果</h2>
+<table>
+<caption>表 1　四种提示策略的平均指标（各 3 次重复）</caption>
+<thead>
+<tr><th>策略</th><th>功能点覆盖<br>(15 点)</th><th>行覆盖<br>JaCoCo</th><th>分支覆盖<br>JaCoCo</th><th>变异得分<br>PIT</th><th>变异强度*</th><th>测试通过率</th><th>平均 token</th></tr>
+</thead>
+<tbody>
+<tr><td class="k">零样本（基线）</td><td>86.7%</td><td>98.91%</td><td>98.02%</td><td>91.9%</td><td>92.1%</td><td>93.1%</td><td>27 797</td></tr>
+<tr><td class="k">Few-shot 示例</td><td>82.2%</td><td>98.60%</td><td>98.02%</td><td>92.6%</td><td>93.1%</td><td>98.3%</td><td>27 520</td></tr>
+<tr><td class="k">边界值清单</td><td><b>95.6%</b></td><td><b>99.38%</b></td><td><b>98.41%</b></td><td>87.6%</td><td>92.7%</td><td>96.6%</td><td>30 409</td></tr>
+<tr><td class="k">覆盖率目标</td><td>88.9%</td><td>99.07%</td><td>98.02%</td><td>91.2%</td><td>91.4%</td><td><b>100%</b></td><td><b>23 497</b></td></tr>
+</tbody>
+</table>
+<p class="note">* 变异强度 = 被检出变异体 /（总数 − 不可编译 − 未被任何测试覆盖），即 PIT 的 test strength，用于消除"未覆盖变异体"对得分的影响。编译率四组均为 100%，12 个套件全部编译通过。</p>
+
+<div class="fig"><img src="../results/summary.png" alt="metrics"></div>
+<div class="cap">图 1　功能点覆盖、JaCoCo 覆盖率、PIT 变异得分与 token 消耗</div>
+
+<p class="noindent small"><b>逐次波动。</b>功能点覆盖：零样本 15/11/13，Few-shot 11/13/13，边界值 14/15/14，覆盖率目标 14/13/13。通过率最低为 <code>zero_shot_r2</code> 的 79.4%（34 个测试中 7 个失败），其余套件 94%–100%。变异得分区间：零样本 90.0–95.0、Few-shot 92.1–92.9、边界值 77.9–94.3、覆盖率目标 90.7–91.4。</p>
+
+<h2 style="page-break-before: always;">4　结果分析</h2>
+<p><b>覆盖率在本对象上已经饱和，无法区分策略。</b>四组行覆盖 98.6%–99.4%、分支覆盖 96.4%–98.8%，差距不超过 1 个百分点，且与提示策略无单调关系。Hotel 只有 214 行、分支结构直白，零样本也足以触达几乎全部代码。这提示：在中小程序上以行覆盖率作为"测试好坏"的唯一标准会产生天花板效应，必须引入功能点与变异得分。</p>
+<p><b>边界值清单显著提升功能点覆盖。</b>边界值组 95.6%，零样本 86.7%，Few-shot 82.2%，覆盖率目标 88.9%。差异集中在两个点：FP06（容量文档上限 4 与实现上限 10 的冲突）只有边界值三组与 <code>zero_shot_r1</code> 用 5 人容量做了断言；FP09（删除非空闲房）只有边界值三组、<code>zero_shot_r1</code> 与 <code>coverage_r2</code> 覆盖。边界值提示把这些"文档里有、正常路径想不到"的取值逐条写进提示，模型据此生成了针对性用例；而覆盖率目标只关心被执行的行，模型倾向于多调 API 而非多验语义，因此功能点覆盖并未随覆盖率目标上升。</p>
+<p><b>变异得分的排序是被测度量方式的产物。</b>表面看 Few-shot 最高（92.6%）、边界值最低（87.6%）；但用剔除"未被覆盖变异体"的变异强度看，四组为 91.4%–93.1%，几乎重合。边界值组均分被 <code>boundary_r1</code> 拉低，该次 140 个变异体中有 23 个为 NO_COVERAGE——原因是该套件有 3 个失败测试，PIT 前被 <code>@Ignore</code> 过滤，过滤同时带走了这些测试覆盖的代码。其余失败套件（<code>zero_shot_r2</code> 过滤 7 个、<code>few_shot_r1</code> 2 个、<code>boundary_r2</code>/<code>r3</code> 各 1 个）受同一机制影响，但未覆盖变异体为 0–1 个，影响可忽略。因此"边界值变异得分更低"不能解读为断言更弱。</p>
+<p><b>失败测试的性质决定如何解读通过率。</b>覆盖率目标组 3 次运行全部绿色，因为它的提示没有引入文档语义，测试只断言实现的实际行为；零样本 <code>r2</code> 的 7 个失败则分三类：（a）<b>文档与实现不一致</b>——容量 5 按文档应拒绝、删除非空闲房按文档应抛异常、打印顺序按文档应为 Free→Booked→CheckIn，而实现均不如此；（b）<b>测试自身算错</b>——<code>boundary_r2</code> 把豪华房 5 天折扣算成 960 元（实际 1080 元）；（c）<b>实现副作用</b>——<code>Manager.checkIn</code> 先调用 <code>room.checkIn()</code> 再校验天数，<code>checkIn(0)</code> 抛异常时房间状态已被改为 CheckIn，导致同一测试里的后续断言失配。前两类说明"通过率高"不等于"测得好"，第三类则是真实的实现缺陷，恰好被测试暴露。这也解释了为什么功能点覆盖判定要求"通过的测试"：失败测试提供的是缺陷线索，而非已验证的规格。</p>
+<table>
+<caption>表 2　各套件失败测试的分布与代表原因（其余 7 个套件零失败）</caption>
+<thead>
+<tr><th>套件</th><th>失败/测试</th><th>PIT 过滤</th><th>代表失败与原因</th></tr>
+</thead>
+<tbody>
+<tr><td class="k">zero_shot_r2</td><td>7/34</td><td>7</td><td class="k" style="text-align:left;">容量 5 期望拒绝（实现接受）；null 类型期望 IAE（实现抛 NPE）；排序与状态断言按文档</td></tr>
+<tr><td class="k">few_shot_r1</td><td>2/39</td><td>2</td><td class="k" style="text-align:left;">checkIn(0) 抛异常时状态已被改为 CheckIn；房号 401 被误判为非法</td></tr>
+<tr><td class="k">boundary_r1</td><td>3/50</td><td>3</td><td class="k" style="text-align:left;">非空闲房入住期望异常而实现放行；打印顺序按文档；房号 500 被误判为合法</td></tr>
+<tr><td class="k">boundary_r2</td><td>1/44</td><td>1</td><td class="k" style="text-align:left;">豪华房 5 天折扣算错（期望 960，实际 1080）</td></tr>
+<tr><td class="k">boundary_r3</td><td>1/50</td><td>1</td><td class="k" style="text-align:left;">打印顺序按文档（Deluxe 先于 Advanced），实现相反</td></tr>
+</tbody>
+</table>
+<p><b>token 成本与策略的取舍。</b>覆盖率目标组平均 23.5k token，最低，产物也最短（23–72 个测试不等但断言密度高）；边界值组 30.4k，比零样本高约 9%，换来 8.9 个百分点的功能点覆盖提升。在"每个功能点成本"的意义上，边界值提示仍是最优：按绝对点数折算，每多覆盖 1 个功能点约多花 1.9k token，仍低于重新生成整轮的成本。</p>
+
+<h2>5　结论、局限与可复现性</h2>
+<p><b>结论。</b>在固定模型与源码的受控条件下，提示策略主要影响<b>测什么</b>而非<b>测多深</b>：四种策略的 JaCoCo 覆盖率与变异强度几乎相同，差异体现在功能点覆盖（边界值 95.6% 对 Few-shot 82.2%）与通过率（覆盖率目标 100% 对零样本 93.1%）。对本对象而言，边界值清单性价比最高；覆盖率目标适合在预算紧张时获得零失败、可编译的套件；Few-shot 示例并未带来预期收益。</p>
+<p><b>局限。</b>（1）单一被测程序、每策略 3 次重复，仅作描述统计，不做显著性推断；（2）仅一个模型，结论不能外推到其他模型或更大代码库；（3）推理服务对提示启用缓存，原始 <code>input_tokens</code> 会拆分为未缓存输入与缓存读取，数字不可跨次直接比较，本文统一使用“输入（含缓存）+ 输出”的总量；（4）PIT 的绿色套件约束使失败套件在变异测试阶段被过滤，变异得分与覆盖率不完全可比，故同时报告变异强度；（5）15 个功能点由人工从注释提取与判定，"全部分支 + 通过测试"的口径偏严，可能低估实际覆盖。</p>
+<p><b>可复现性。</b>仓库包含：<code>prompts/</code>（共享模板、四种策略、系统提示）、<code>tests/</code>（12 个原始生成套件）、<code>raw/</code>（12 份完整 API 响应与 <code>usage.jsonl</code> token 记录）、<code>harness/</code>（<code>generate.py</code> 生成、<code>evaluate.py</code> 度量、<code>make_charts.py</code> 汇总）、<code>results/</code>（<code>metrics.csv</code>、<code>functional_coverage.csv</code>、<code>summary.csv</code>、<code>summary.png</code>、逐次构建日志）、<code>config.json</code>（模型、温度、重复次数）与 <code>functional_points.md</code>（15 个功能点及判定要素）。复现命令：<code>python harness/generate.py</code> → <code>python harness/evaluate.py</code> → <code>python harness/make_charts.py</code>。源码、提示词、原始响应与测试代码：<a href="https://github.com/Healthy-6/research1-">https://github.com/Healthy-6/research1-</a>。</p>
+
+</body>
+</html>

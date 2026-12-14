@@ -1,0 +1,57 @@
+Operation: Check In
+Room: 101
+Result: Success
+Operation: Check In
+Room: 101
+Result: Success
+Operation: Check In
+Room: 101
+Result: Success
+Operation: Book Room
+Room: 101
+Result: Success
+Operation: Check In
+Room: 101
+Result: Success
+Operation: Book Room
+Room: 101
+Result: Success
+Operation: Book Room
+Room: 101
+Result: Success
+Operation: Check In
+Room: 101
+Result: Success
+Operation: Book Room
+Room: 101
+Result: Success
+Operation: Book Room
+Room: 201
+Result: Success
+Operation: Check In
+Room: 101
+Result: Success
+Operation: Check In
+Room: 101
+Result: Success
+Operation: Book Room
+Room: 201
+Result: Success
+Operation: Check In
+Room: 202
+Result: Success
+Operation: Check In
+Room: 101
+Result: Success
+Operation: Check In
+Room: 101
+Result: Success
+Operation: Check In
+Room: 101
+Result: Success
+Operation: Check In
+Room: 101
+Result: Success
+Operation: Book Room
+Room: 101
+Result: Success

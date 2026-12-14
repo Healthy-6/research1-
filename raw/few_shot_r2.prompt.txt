@@ -1,0 +1,577 @@
+你是资深 Java 测试工程师。下面是 Hotel 项目的全部生产代码（Java 语言，JUnit 4，包 net.mooctest）。
+
+任务：为 Room、Hotel、Manager 三个类编写一个 JUnit 4 测试类，并尽可能覆盖文档注释描述的功能。
+
+硬性要求：
+1. 包名 net.mooctest，类名 ExpTest，文件名 ExpTest.java。
+2. 只允许使用 JUnit 4（org.junit.*、org.junit.Assert.*）和 JDK 标准库，不得使用 Mockito 等第三方库。
+3. 测试必须能通过编译。
+4. 每个测试方法开始前重置静态房间列表：在 @Before 中调用 new Hotel()。
+5. 对打印到标准输出的方法，用 ByteArrayOutputStream + System.setOut 捕获输出并断言，测试结束后在 finally 中恢复 System.out。
+6. 不要修改生产代码，不要调用源码中不存在的 API。
+7. 只输出一个 ```java 代码块，代码块之外不要写任何文字。
+
+设计策略：参考下面示例测试的写法与结构（示例针对与 Hotel 无关的 Calculator 类）。
+```java
+package net.mooctest;
+
+import org.junit.Test;
+import static org.junit.Assert.*;
+
+public class CalculatorTest {
+    @Test
+    public void addPositiveNumbers() {
+        Calculator c = new Calculator();
+        assertEquals(5, c.add(2, 3));
+    }
+
+    @Test(expected = ArithmeticException.class)
+    public void divideByZeroThrows() {
+        new Calculator().divide(1, 0);
+    }
+
+    @Test
+    public void outputContainsResult() {
+        java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream();
+        java.io.PrintStream old = System.out;
+        try {
+            System.setOut(new java.io.PrintStream(out));
+            new Calculator().printSum(2, 3);
+        } finally {
+            System.setOut(old);
+        }
+        assertTrue(out.toString().contains("5"));
+    }
+}
+```
+
+生产代码：
+// ===== BookedState.java =====
+package net.mooctest;
+
+public class BookedState implements RoomState {
+
+    String sep = System.getProperty("line.separator");
+
+    public void book(Room room) {
+        throw new IllegalStateException("Cannot book under current state, " + this.toString());
+    }
+
+    public void unsubscribe(Room room) {
+        System.out.print("Operation: Unsubscribe" + sep
+                + "Room: " + room.getRoomCode() +sep
+                +"Result: Success" + sep);
+        room.setState(new FreeTimeState());
+    }
+
+    public void checkIn(Room room) {
+        System.out.print("Operation: Check In" + sep
+                + "Room: " + room.getRoomCode() +sep
+                +"Result: Success" + sep);
+        room.setState(new CheckInState());
+    }
+
+    public void checkOut(Room room) {
+        throw new IllegalStateException("Cannot check out under current state, " + this.toString());
+    }
+
+    @Override
+    public String toString() {
+        return "RoomState: Booked";
+    }
+}
+
+
+// ===== CheckInState.java =====
+package net.mooctest;
+
+public class CheckInState implements RoomState {
+
+    String sep = System.getProperty("line.separator");
+
+    public void book(Room room) {
+        throw new IllegalStateException("Cannot book under current state, "+this.toString());
+    }
+
+    public void unsubscribe(Room room) {
+        throw new IllegalStateException("Cannot unsubscribe under current state, "+this.toString());
+    }
+
+    public void checkIn(Room room) {
+        throw new IllegalStateException("Cannot check in under current state, "+this.toString());
+    }
+
+    public void checkOut(Room room) {
+        System.out.print("Operation: Check Out" + sep
+                + "Room: " + room.getRoomCode() +sep
+                +"Result: Success" + sep);
+        room.setState(new FreeTimeState());
+    }
+
+    @Override
+    public String toString() {
+        return "RoomState: CheckIn";
+    }
+}
+
+
+// ===== FreeTimeState.java =====
+package net.mooctest;
+
+public class FreeTimeState implements RoomState {
+    String sep = System.getProperty("line.separator");
+
+    public void book(Room room) {
+        System.out.print("Operation: Book Room" + sep
+                + "Room: " + room.getRoomCode() +sep
+                +"Result: Success" + sep);
+        room.setState(new BookedState());
+    }
+    public void unsubscribe(Room room) {
+        throw new IllegalStateException("Cannot unsubscribe under current state, "+this.toString());
+    }
+
+    public void checkIn(Room room) {
+        System.out.print("Operation: Check In" + sep
+                + "Room: " + room.getRoomCode() +sep
+                +"Result: Success" + sep);
+        room.setState(new CheckInState());
+    }
+
+    public void checkOut(Room room) {
+        throw new IllegalStateException("Cannot check out under current state, " + this.toString());
+    }
+
+    @Override
+    public String toString() {
+        return "RoomState: Free";
+    }
+}
+
+
+// ===== Hotel.java =====
+package net.mooctest;
+
+import net.mooctest.Room;
+
+import java.util.*;
+
+/**
+ * @author: Diors.Po
+ * @Email: 171256175@qq.com
+ * @date 2019-09-16 09:56
+ */
+public class Hotel {
+    public static List<Room> rooms = new ArrayList<>();
+    private static Map<String,Integer> roomState ;
+    private static Map<String,Integer> roomType ;
+    private static Map<String,Integer> roomType2;
+
+    static {
+        init();
+    }
+
+    public static void main (String args [] ){
+        System.out.println(Integer.MAX_VALUE);
+    }
+
+
+    private static void init (){
+        rooms = new ArrayList<>();
+        roomState = new HashMap<>();
+        roomType = new HashMap<>();
+        roomType2 = new HashMap<>();
+        roomType.put("Deluxe Room",2);
+        roomType.put("Advanced Room",3);
+        roomType.put("Standard Room",1);
+        roomType2.put("Deluxe Room",3);
+        roomType2.put("Advanced Room",2);
+        roomType2.put("Standard Room",1);
+        roomState.put("RoomState: Free",3);
+        roomState.put("RoomState: CheckIn",2);
+        roomState.put("RoomState: Booked",1);
+    }
+
+    public Hotel(){
+        init();
+    }
+
+
+    /**
+     * 根据输入的房间号查询房间信息，若不存在则抛出异常
+     * @param roomCode
+     */
+    public static void queryRoom(final int roomCode){
+        Room temp = null;
+
+        for (Room r:rooms) {
+            if(r.getRoomCode()==roomCode){
+                temp = r;
+                break;
+            }
+        }
+        if(temp == null){
+            throw new IllegalArgumentException("Room not exist: "+roomCode);
+        }else{
+            System.out.print(temp.toString());
+        }
+    }
+
+
+    private static void printRoomInfo ( Room temp){
+        System.out.print(temp.toString());
+    }
+
+    /**
+     * 对所有房间进行排序并格式化打印输出，打印格式参考测试用例，房间排序优先级如下：
+     * 1. 首先根据房间状态排序，空闲 -> 预定 -> 入住;
+     * 2. 其次根据房间类型的字典序进行排序;
+     * 3. 其次根据房间价格进行排序，高 -> 低
+     * 4. 其次根据房间号进行排序,  高->低
+     */
+    public static void printAllRoomsInfo(){
+
+        Room [] data = new Room[rooms.size()];
+        for(int i =0;i<rooms.size();i++){
+            data[i] = rooms.get(i);
+        }
+        sortByValue(data);
+        for(int j = 0 ;j<data.length;j++){
+            printRoomInfo(data[j]);
+        }
+    }
+
+    private static void sortByValue(Room [] data){
+        for(int i =0;i<data.length;i++){
+            for(int j=i+1;j<data.length;j++){
+                if(getValue(data[i])<getValue(data[j])){
+                    swap(data,i,j);
+                }
+            }
+        }
+    }
+
+    private static int getValue (Room data ){
+        int res = 0 ;
+        res+=data.getRoomCode();
+        res+=data.getPrice()*1000;
+        res+=  roomType.get(data.getType())*1000000; // 根据上面的规则，房间价格不超过1000 也就是三位数
+        res+=roomState.get(data.getState().toString())*10000000;
+        return res;
+    }
+
+
+
+    private static void sortByValue2(Room [] data){
+        for(int i =0;i<data.length;i++){
+            for(int j=i+1;j<data.length;j++){
+                if(getValue2(data[i])<getValue2(data[j])){
+                    swap(data,i,j);
+                }
+            }
+        }
+    }
+
+
+
+    /**
+     * 交换
+     * @param data
+     * @param left
+     * @param right
+     */
+    private static void swap(Room [] data , int left ,int right ){
+        Room temp = data[left];
+        data[left] = data[right];
+        data[right] = temp;
+    }
+    private static int getValue2 (Room data ){
+        int res = 0 ;
+        res+=data.getRoomCode();
+        res+=data.getPrice()*1000;
+        res+=roomType2.get(data.getType())*10000000;
+        return res;
+    }
+    /**
+     * 查询所有空闲状态的房间，排序后返回，并打印返回的RoomList，排序优先级如下：
+     * 1. 首先根据房间类型的字典序进行排序，豪华房 -> 高级房 -> 标准房;
+     * 2. 其次根据房间价格进行排序，高 -> 低
+     * 3. 其次根据房间号进行排序
+     * @return
+     */
+    public static List<Room> getFreeRooms(){
+        List<Room> temp = new ArrayList<>();
+        for(Room r : rooms){
+            if(r.getState().toString().equals("RoomState: Free")){
+                temp.add(r);
+            }
+        }
+        Room arrayTemp [] = new Room[temp.size()];
+        for( int i =0;i<temp.size();i++){
+            arrayTemp[i]  = temp.get(i);
+        }
+        sortByValue2(arrayTemp);
+        List<Room> res = new ArrayList<>();
+        for( int j = 0;j<arrayTemp.length;j++){
+            res.add(arrayTemp[j]);
+        }
+        return res;
+    }
+
+    /**
+     * 扩增房间
+     * 房间号已存在，房间类型不合法，房间容量不合法，都应抛出异常，异常信息见测试用例；
+     * 新增房间的价格根据房间类型(type)和房间容量决定，具体策略如下：
+     * （1）房间基础可住人数为1人，价格为100，可住人数每增加1人，价格增加20
+     * （2）在（1）的基础上，根据不同房间类型进行价格加成，标准房无加成，高级房加成50%,豪华房加成100%，\
+     * 人数限定在4个人以内（包括4人）
+     * @param type
+     * @param roomCode
+     * @param capacity
+     * @return
+     */
+    public static void addRoom(String type, int roomCode, int capacity){
+        for(Room rm : rooms){
+            if(rm.getRoomCode()==roomCode){
+                throw new IllegalArgumentException("Room Exist:"+roomCode);
+            }
+        }
+        double price  = 100;
+        price+=(capacity-1)*20;
+        if(type.equals("Advanced Room")){
+            price*=1.5;
+        }else if(type.equals("Deluxe Room")){
+            price*=2;
+        }
+        Room temp = new Room(roomCode,type,capacity,price);
+        rooms.add(temp);
+    }
+
+    /**
+     * 从列表中删去房间
+     * 若房间不存在或房间不是空闲状态，则抛出异常，异常信息格式参考测试用例
+     * @param roomCode
+     */
+    public static void removeRoomFromList(int roomCode){
+        Room temp  = null;
+        for(Room r: rooms){
+            if (r.getRoomCode() == roomCode){
+                temp = r;
+            }
+        }
+        if(temp==null){
+            throw new IllegalArgumentException("Room not Exist:"+roomCode);
+        }
+        rooms.remove(temp);
+    }
+}
+
+
+// ===== Manager.java =====
+package net.mooctest;
+
+import java.util.Optional;
+
+public class Manager {
+
+    /**
+     * 经理为客户办理入住，并根据入住天数不同享受不同折扣优惠
+     * @param days
+     * @param roomCode
+     * @return
+     */
+    public double checkIn(int days, int roomCode){
+        Optional<Room> first = Hotel.rooms.stream().filter(room -> room.getRoomCode() == roomCode).findFirst();
+        if (!first.isPresent())
+            throw new NullPointerException("Room not exists: " + roomCode);
+        Room room = first.get();
+        room.checkIn();
+        if (days>7)
+            return room.getPrice() * days * 0.8;
+        else if (days>=4)
+            return room.getPrice() * days * 0.9;
+        else if (days>0)
+            return room.getPrice() * days;
+        else
+            throw new IllegalArgumentException("Days should larger than zero.");
+    }
+
+    /**
+     为了国际化需要，酒店需要将价格转化成罗马数字，
+     */
+    public String transferPrice(double price){
+        int pc = (int)Math.round(price);
+        return intToRoman(pc);
+    }
+
+    private String intToRoman(int num) {
+        int[] numArray=new int[]{1000,900,500,400,100,90,50,40,10,9,5,4,1};
+        String[] romaArray=new String[]{"M","CM","D","CD","C","XC","L","XL","X","IX","V","IV","I"};
+        StringBuffer sb=new StringBuffer();
+
+        if(num<0||num>3999)
+            return null;
+        for(int i=0;i<numArray.length;i++)
+        {
+            int temp=num/numArray[i];
+            while(temp>0)
+            {
+                sb.append(romaArray[i]);
+                temp--;
+            }
+            num=num%numArray[i];
+        }
+        return sb.toString();
+    }
+
+
+
+
+}
+
+
+// ===== Room.java =====
+package net.mooctest;
+
+public class Room {
+    private int roomCode;   //房间号
+    private String type;    //房间类型
+    private int capacity;   //可住人数
+    private double price;   //房间价格
+    private RoomState state;    //房间状态
+    String sep = System.getProperty("line.separator");
+
+    public Room(){
+        this.setState(new FreeTimeState());
+    }
+
+    public Room(int roomCode, String type, int capacity, double price){
+        this.setRoomCode(roomCode);
+        this.setType(type);
+        this.setCapacity(capacity);
+        this.setState(new FreeTimeState());
+        this.setPrice(price);
+    }
+
+    public void book(){
+        this.state.book(this);
+    }
+
+    public void unsubscribe(){
+        this.state.unsubscribe(this);
+    }
+
+    public void checkIn(){
+        this.state.checkIn(this);
+    }
+
+    public void checkOut(){
+        this.state.checkOut(this);
+    }
+
+    /**
+     * @param roomCode
+     */
+    public void setRoomCode(int roomCode) {
+        if (roomCode>999 || roomCode <= 100 || (""+roomCode).contains("00"))
+            throw new IllegalArgumentException("Illegal RoomCode: " + roomCode);
+        this.roomCode = roomCode;
+    }
+
+    /**
+     * 房间类型
+     * @param type
+     */
+    public void setType(String type) {
+        if (!RoomType.isRoomType(type))
+            throw new IllegalArgumentException("Type not exists: " + type);
+        this.type = type;
+    }
+
+    public void setCapacity(int capacity) {
+        if (capacity<1 || capacity > 10)
+            throw new IllegalArgumentException("Capacity should between 0~10.");
+        this.capacity = capacity;
+    }
+
+    /**
+     * 设置价格
+     */
+    public void setPrice(double price) {
+        if(price<=0)
+            throw new IllegalArgumentException("Price cannot less than zero: "+price);
+        if((price+"").length()-(price+"").indexOf(".")-1 > 2){
+            throw new IllegalArgumentException("Price length is wrong: "+price);
+        }
+        this.price = price;
+    }
+
+    public void setState(RoomState state) {
+        this.state = state;
+    }
+
+    public int getRoomCode() {
+        return roomCode;
+    }
+
+    public String getType() {
+        return type;
+    }
+
+    public int getCapacity() {
+        return capacity;
+    }
+
+    public double getPrice() {
+        return price;
+    }
+
+    public RoomState getState() {
+        return state;
+    }
+
+    public String toString(){
+        return "RoomCode: " + this.roomCode + sep
+                + "RoomType: " + this.type + sep
+                + "Capacity: " + this.capacity + sep
+                + this.state.toString() + sep
+                + "Price: "+this.price + sep;
+    }
+}
+
+
+// ===== RoomState.java =====
+package net.mooctest;
+
+/**
+ * @comment 房间状态接口，定义
+ */
+public interface RoomState {
+
+    void book(Room room);
+
+    void unsubscribe(Room room);
+
+    void checkIn(Room room);
+
+    void checkOut(Room room);
+
+}
+
+
+// ===== RoomType.java =====
+package net.mooctest;
+
+public class RoomType {
+    public static final String STANDARD = "Standard Room";
+    public static final String ADVANCED = "Advanced Room";
+    public static final String DELUXE = "Deluxe Room";
+
+    public static boolean isRoomType(String type){
+        if (!RoomType.STANDARD.equals(type) && !RoomType.ADVANCED.equals(type) && !RoomType.DELUXE.equals(type)){
+            return false;
+        }
+        return true;
+    }
+}
+

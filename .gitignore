@@ -1,0 +1,4 @@
+project/target/
+__pycache__/
+*.pyc
+report/page*.png

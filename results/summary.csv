@@ -1,0 +1,5 @@
+﻿condition,line_pct,branch_pct,mutation_pct,strength_pct,functional_pct,compile_rate,pass_rate,mean_tokens
+zero_shot,98.91,98.02,91.9,92.12,86.67,100.0,93.14,27796.67
+few_shot,98.6,98.02,92.62,93.06,82.22,100.0,98.29,27520.33
+boundary,99.38,98.41,87.62,92.72,95.56,100.0,96.58,30409.0
+coverage,99.07,98.02,91.19,91.41,88.89,100.0,100.0,23497.33

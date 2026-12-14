@@ -1,0 +1,18 @@
+{
+  "zero_shot": {
+    "label": "零样本",
+    "text": "设计策略：直接依据生产代码和文档注释设计测试，不使用任何额外提示，尽可能发现实现中的缺陷。"
+  },
+  "few_shot": {
+    "label": "Few-shot",
+    "text": "设计策略：参考下面示例测试的写法与结构（示例针对与 Hotel 无关的 Calculator 类）。\n```java\npackage net.mooctest;\n\nimport org.junit.Test;\nimport static org.junit.Assert.*;\n\npublic class CalculatorTest {\n    @Test\n    public void addPositiveNumbers() {\n        Calculator c = new Calculator();\n        assertEquals(5, c.add(2, 3));\n    }\n\n    @Test(expected = ArithmeticException.class)\n    public void divideByZeroThrows() {\n        new Calculator().divide(1, 0);\n    }\n\n    @Test\n    public void outputContainsResult() {\n        java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream();\n        java.io.PrintStream old = System.out;\n        try {\n            System.setOut(new java.io.PrintStream(out));\n            new Calculator().printSum(2, 3);\n        } finally {\n            System.setOut(old);\n        }\n        assertTrue(out.toString().contains(\"5\"));\n    }\n}\n```"
+  },
+  "boundary": {
+    "label": "边界值清单",
+    "text": "设计策略：必须显式覆盖以下边界与非法输入，并根据文档注释判断每个取值应被接受还是拒绝；若实现与文档不一致，写出能暴露该差异的断言：\n- 房号：100、101、999、1000、以及包含 \"00\" 的房号\n- 容量：0、1、4、5、10\n- 价格：0、负数、一位小数、两位小数、三位小数\n- 入住天数：0、1、3、4、7、8\n- 三种房间状态（Free、Booked、CheckIn）下 book / unsubscribe / checkIn / checkOut 的全部 12 种组合"
+  },
+  "coverage": {
+    "label": "覆盖率目标",
+    "text": "设计策略：以代码覆盖率为目标：生成的测试在 JaCoCo 下应达到行覆盖率 ≥ 90%、分支覆盖率 ≥ 80%；必须覆盖三个状态的全部转移、所有参数校验分支和所有异常分支；不要编写没有断言的测试。"
+  }
+}
