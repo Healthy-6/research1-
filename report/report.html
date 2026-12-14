@@ -31,7 +31,7 @@
   .twocol { column-count: 2; column-gap: 6mm; }
   code { font-family: Consolas, monospace; font-size: 8pt; }
   a { color: #14507f; text-decoration: none; }
-  .kv { text-indent: 0; margin: 0 0 .5mm 0; }
+  .kv { text-indent: 2em; margin: 0 0 .5mm 0; }
 </style>
 </head>
 <body>
@@ -93,9 +93,9 @@
 <p><b>token 成本与策略的取舍。</b>覆盖率目标组平均 23.5k token，最低，产物也最短（23–72 个测试不等但断言密度高）；边界值组 30.4k，比零样本高约 9%，换来 8.9 个百分点的功能点覆盖提升。在"每个功能点成本"的意义上，边界值提示仍是最优：按绝对点数折算，每多覆盖 1 个功能点约多花 1.9k token，仍低于重新生成整轮的成本。</p>
 
 <h2>5　结论、局限与可复现性</h2>
-<p><b>结论。</b>在固定模型与源码的受控条件下，提示策略主要影响<b>测什么</b>而非<b>测多深</b>：四种策略的 JaCoCo 覆盖率与变异强度几乎相同，差异体现在功能点覆盖（边界值 95.6% 对 Few-shot 82.2%）与通过率（覆盖率目标 100% 对零样本 93.1%）。对本对象而言，边界值清单性价比最高；覆盖率目标适合在预算紧张时获得零失败、可编译的套件；Few-shot 示例并未带来预期收益。</p>
-<p><b>局限。</b>（1）单一被测程序、每策略 3 次重复，仅作描述统计，不做显著性推断；（2）仅一个模型，结论不能外推到其他模型或更大代码库；（3）推理服务对提示启用缓存，原始 <code>input_tokens</code> 会拆分为未缓存输入与缓存读取，数字不可跨次直接比较，本文统一使用“输入（含缓存）+ 输出”的总量；（4）PIT 的绿色套件约束使失败套件在变异测试阶段被过滤，变异得分与覆盖率不完全可比，故同时报告变异强度；（5）15 个功能点由人工从注释提取与判定，"全部分支 + 通过测试"的口径偏严，可能低估实际覆盖。</p>
-<p><b>可复现性。</b>仓库包含：<code>prompts/</code>（共享模板、四种策略、系统提示）、<code>tests/</code>（12 个原始生成套件）、<code>raw/</code>（12 份完整 API 响应与 <code>usage.jsonl</code> token 记录）、<code>harness/</code>（<code>generate.py</code> 生成、<code>evaluate.py</code> 度量、<code>make_charts.py</code> 汇总）、<code>results/</code>（<code>metrics.csv</code>、<code>functional_coverage.csv</code>、<code>summary.csv</code>、<code>summary.png</code>、逐次构建日志）、<code>config.json</code>（模型、温度、重复次数）与 <code>functional_points.md</code>（15 个功能点及判定要素）。复现命令：<code>python harness/generate.py</code> → <code>python harness/evaluate.py</code> → <code>python harness/make_charts.py</code>。源码、提示词、原始响应与测试代码：<a href="https://github.com/Healthy-6/research1-">https://github.com/Healthy-6/research1-</a>。</p>
+<p><b>结论：</b>在固定模型与源码的受控条件下，提示策略主要影响<b>测什么</b>而非<b>测多深</b>：四种策略的 JaCoCo 覆盖率与变异强度几乎相同，差异体现在功能点覆盖（边界值 95.6% 对 Few-shot 82.2%）与通过率（覆盖率目标 100% 对零样本 93.1%）。对本对象而言，边界值清单性价比最高；覆盖率目标适合在预算紧张时获得零失败、可编译的套件；Few-shot 示例并未带来预期收益。</p>
+<p><b>局限：</b>（1）单一被测程序、每策略 3 次重复，仅作描述统计，不做显著性推断；（2）仅一个模型，结论不能外推到其他模型或更大代码库；（3）推理服务对提示启用缓存，原始 <code>input_tokens</code> 会拆分为未缓存输入与缓存读取，数字不可跨次直接比较，本文统一使用“输入（含缓存）+ 输出”的总量；（4）PIT 的绿色套件约束使失败套件在变异测试阶段被过滤，变异得分与覆盖率不完全可比，故同时报告变异强度；（5）15 个功能点由人工从注释提取与判定，"全部分支 + 通过测试"的口径偏严，可能低估实际覆盖。</p>
+<p><b>可复现性：</b>仓库包含：<code>prompts/</code>（共享模板、四种策略、系统提示）、<code>tests/</code>（12 个原始生成套件）、<code>raw/</code>（12 份完整 API 响应与 <code>usage.jsonl</code> token 记录）、<code>harness/</code>（<code>generate.py</code> 生成、<code>evaluate.py</code> 度量、<code>make_charts.py</code> 汇总）、<code>results/</code>（<code>metrics.csv</code>、<code>functional_coverage.csv</code>、<code>summary.csv</code>、<code>summary.png</code>、逐次构建日志）、<code>config.json</code>（模型、温度、重复次数）与 <code>functional_points.md</code>（15 个功能点及判定要素）。复现命令：<code>python harness/generate.py</code> → <code>python harness/evaluate.py</code> → <code>python harness/make_charts.py</code>。源码、提示词、原始响应与测试代码：<a href="https://github.com/Healthy-6/research1-">https://github.com/Healthy-6/research1-</a>。</p>
 
 </body>
 </html>
